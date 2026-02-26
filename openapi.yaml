@@ -1,0 +1,359 @@
+openapi: "3.0.3"
+info:
+  title: 社内図書貸出API
+  version: "0.1.0"
+  description: |
+    社内図書貸出管理システムのAPI骨組み定義（session01）。
+    認証・認可は未実装（方式未決定）。
+    エラーレスポンスの詳細は別セッションで定義する。
+
+servers:
+  - url: http://localhost:8080
+    description: ローカル開発環境
+
+tags:
+  - name: health
+    description: ヘルスチェック
+  - name: admin
+    description: 管理者向けAPI（図書登録・在庫更新・貸出履歴・予約承認）
+  - name: employee
+    description: 社員向けAPI（書籍検索・予約・自分の貸出履歴）
+
+paths:
+  # --------------------------------------------------------------------------
+  # Health
+  # --------------------------------------------------------------------------
+  /healthz:
+    get:
+      summary: ヘルスチェック
+      operationId: healthz
+      tags: [health]
+      responses:
+        "200":
+          description: サービス正常
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: サービス異常（DB接続不可など）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  # --------------------------------------------------------------------------
+  # Admin: 図書管理
+  # --------------------------------------------------------------------------
+  /admin/books:
+    get:
+      summary: 図書一覧（管理者）
+      operationId: adminListBooks
+      tags: [admin]
+      responses:
+        "200":
+          description: 図書一覧
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Book"
+    post:
+      summary: 図書登録
+      operationId: adminCreateBook
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookInput"
+      responses:
+        "201":
+          description: 登録成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Book"
+
+  /admin/books/{bookId}:
+    parameters:
+      - name: bookId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    put:
+      summary: 図書更新（在庫更新含む）
+      operationId: adminUpdateBook
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BookInput"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Book"
+        "404":
+          description: 図書が見つからない
+    delete:
+      summary: 図書削除
+      operationId: adminDeleteBook
+      tags: [admin]
+      responses:
+        "204":
+          description: 削除成功
+        "404":
+          description: 図書が見つからない
+
+  # --------------------------------------------------------------------------
+  # Admin: 予約管理
+  # --------------------------------------------------------------------------
+  /admin/reservations:
+    get:
+      summary: 予約一覧（管理者）
+      operationId: adminListReservations
+      tags: [admin]
+      parameters:
+        - name: status
+          in: query
+          description: ステータスフィルタ
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+      responses:
+        "200":
+          description: 予約一覧
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Reservation"
+
+  /admin/reservations/{reservationId}:
+    parameters:
+      - name: reservationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    put:
+      summary: 予約承認・却下
+      operationId: adminUpdateReservationStatus
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationStatusInput"
+      responses:
+        "200":
+          description: 更新成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "404":
+          description: 予約が見つからない
+
+  # --------------------------------------------------------------------------
+  # Admin: 貸出履歴
+  # --------------------------------------------------------------------------
+  /admin/loans:
+    get:
+      summary: 貸出履歴（全件・管理者）
+      operationId: adminListLoans
+      tags: [admin]
+      responses:
+        "200":
+          description: 貸出履歴
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Loan"
+
+  # --------------------------------------------------------------------------
+  # Employee: 書籍検索
+  # --------------------------------------------------------------------------
+  /books:
+    get:
+      summary: 書籍検索（社員）
+      operationId: searchBooks
+      tags: [employee]
+      parameters:
+        - name: q
+          in: query
+          description: 検索キーワード（タイトル・著者名）
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 検索結果
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Book"
+
+  # --------------------------------------------------------------------------
+  # Employee: 予約
+  # --------------------------------------------------------------------------
+  /reservations:
+    post:
+      summary: 予約作成（社員）
+      operationId: createReservation
+      tags: [employee]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationInput"
+      responses:
+        "201":
+          description: 予約作成成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+
+  # --------------------------------------------------------------------------
+  # Employee: 自分の貸出履歴
+  # --------------------------------------------------------------------------
+  /me/loans:
+    get:
+      summary: 自分の貸出履歴（社員）
+      operationId: listMyLoans
+      tags: [employee]
+      responses:
+        "200":
+          description: 自分の貸出履歴
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Loan"
+
+# ------------------------------------------------------------------------------
+# Components
+# ------------------------------------------------------------------------------
+components:
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: ok
+        db:
+          type: string
+          description: DBエラーメッセージ（異常時のみ）
+
+    Book:
+      type: object
+      required: [id, title, author, stock]
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        author:
+          type: string
+        stock:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    BookInput:
+      type: object
+      required: [title, author, stock]
+      properties:
+        title:
+          type: string
+        author:
+          type: string
+        stock:
+          type: integer
+          minimum: 0
+
+    Reservation:
+      type: object
+      required: [id, bookId, userId, status]
+      properties:
+        id:
+          type: integer
+          format: int64
+        bookId:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        createdAt:
+          type: string
+          format: date-time
+
+    ReservationInput:
+      type: object
+      required: [bookId]
+      properties:
+        bookId:
+          type: integer
+          format: int64
+
+    ReservationStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [approved, rejected]
+
+    Loan:
+      type: object
+      required: [id, bookId, userId, dueDate]
+      properties:
+        id:
+          type: integer
+          format: int64
+        bookId:
+          type: integer
+          format: int64
+        userId:
+          type: integer
+          format: int64
+        dueDate:
+          type: string
+          format: date
+        returnedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time

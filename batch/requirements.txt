@@ -1,0 +1,3 @@
+# batch 依存パッケージ
+# 依存管理方式（pip/poetry/uv）は未決定。session01 では requirements.txt を使用。
+psycopg2-binary==2.9.9

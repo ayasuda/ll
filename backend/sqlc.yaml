@@ -1,0 +1,11 @@
+# sqlc v2 設定ファイル
+# 使用方法: make generate-db
+version: "2"
+sql:
+  - engine: "postgresql"
+    queries: "internal/db/queries/"
+    schema: "../schema.sql"
+    gen:
+      go:
+        package: "db"
+        out: "internal/db/"

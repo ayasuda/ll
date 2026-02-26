@@ -1,0 +1,7 @@
+# oapi-codegen v2 設定ファイル
+# 使用方法: make generate-api
+package: api
+generate:
+  gin-server: true
+  models: true
+output: internal/api/api.gen.go

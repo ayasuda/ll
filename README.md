@@ -11,49 +11,123 @@
 
 ---
 
-# システム構成
+## システム構成
 
-- frontend-admin（Vue.js）
-- frontend-employee（Vue.js）
-- backend（Go + Gin + OpenAPI + oapi-codegen + sqlc + PostgreSQL）
-- batch（Python）
-- database（PostgreSQL）
-
-すべて docker compose で起動する。
+| コンポーネント      | 技術スタック                                      | ポート  |
+|---------------------|--------------------------------------------------|---------|
+| frontend-admin      | Vue 3 + Vite                                     | 3001    |
+| frontend-employee   | Vue 3 + Vite                                     | 3002    |
+| backend             | Go + Gin + oapi-codegen + sqlc + PostgreSQL      | 8080    |
+| batch               | Python + psycopg2                                | —       |
+| postgres            | PostgreSQL 15                                    | 5432    |
 
 ---
 
-# 起動方法
+## 起動手順
+
+### 前提
+
+- Docker および Docker Compose が利用可能なこと
+
+### 手順
 
 ```bash
+# 1. 環境変数ファイルを準備する
+cp .env.example .env
+# 必要に応じて .env のパスワード等を編集する
+
+# 2. 全サービスをビルドして起動する
 docker compose up --build
+
+# 3. 動作確認
+#    backend ヘルスチェック
+curl http://localhost:8080/healthz
+#    管理者画面
+open http://localhost:3001
+#    社員向け画面
+open http://localhost:3002
 ```
 
---
+> **Note**: `batch` サービスは起動後に1回処理を実行してアイドル状態になります。
+> 本番環境では cron / Kubernetes CronJob 等のスケジューラーに置き換えてください。
 
-# ディレクトリ構成（予定）
+---
+
+## ディレクトリ構成
+
+```
 .
 ├── CLAUDE.md
+├── ARCHITECTURE.md
 ├── README.md
-├── docs/
-│   ├── ARCHITECTURE.md
-│   └── components/
-├── tasks/
-├── frontend-admin/
-├── frontend-employee/
-├── backend/
-├── batch/
-└── docker-compose.yml
+├── docker-compose.yaml
+├── .env.example
+├── schema.sql              # DBスキーマ定義
+├── openapi.yaml            # API仕様（骨組み）
+├── backend/                # Go + Gin
+│   ├── go.mod
+│   ├── main.go
+│   ├── Dockerfile
+│   ├── Makefile
+│   ├── oapi-codegen.yaml
+│   ├── sqlc.yaml
+│   └── internal/
+│       └── db/
+│           └── queries/    # sqlc クエリ定義
+├── batch/                  # Python
+│   ├── main.py
+│   ├── requirements.txt
+│   └── Dockerfile
+├── frontend-admin/         # Vue 3 + Vite（管理者向け）
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── index.html
+│   ├── src/
+│   └── Dockerfile
+├── frontend-employee/      # Vue 3 + Vite（社員向け）
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── index.html
+│   ├── src/
+│   └── Dockerfile
+└── tasks/
+```
 
-# 開発フロー（Claude Code前提）
+---
 
-1. tasks/sessionN.md を作成
-2. main からブランチ作成
+## コード生成（backend）
+
+backend では OpenAPI スペックと SQL クエリから Go コードを自動生成します。
+
+```bash
+cd backend
+
+# oapi-codegen: openapi.yaml → internal/api/api.gen.go
+make generate-api
+
+# sqlc: schema.sql + internal/db/queries/*.sql → internal/db/*.go
+make generate-db
+
+# 両方まとめて実行
+make generate
+```
+
+詳細は `backend/Makefile` を参照。
+
+---
+
+## 開発フロー（Claude Code前提）
+
+1. `tasks/sessionN.md` を作成
+2. `main` からブランチ作成
 3. Claude にタスクを実行させる
 4. PR単位でレビュー
 
+---
 
-# 現在のステータス
+## 現在のステータス
 
-- [ ] 設計初期段階
-- [ ] 実装未着手
+- [x] session01: 設計骨格の整備（docker-compose / openapi / schema / healthcheck）
+- [ ] 認証・認可の実装（方式未決定）
+- [ ] 各画面の実装
+- [ ] ビジネスロジック実装
