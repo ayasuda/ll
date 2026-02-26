@@ -1,38 +1,84 @@
-# Session 06 — バグ修正（docker compose up で動く状態へ）
+ession 06 — バグ修正（CORS：admin frontend → backend）
 
 ## Goal
-`docker compose up --build` を実行して、少なくとも DB(PostgreSQL) を含む全サービスが起動状態を維持するように修正する。
-現状は PostgreSQL が起動失敗しているため、原因をログから特定し、最小限の修正で起動させる。
+`frontend-admin (http://localhost:3001)` から `backend (http://localhost:8080)` への API 呼び出しが
+CORS によりブロックされている問題を解消し、管理画面から `/admin/books` 等の API が正常に呼べるようにする。
+
+現状エラー：
+> Access to fetch at 'http://localhost:8080/admin/books' from origin 'http://localhost:3001' has been blocked by CORS policy  
+> Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header...
+
+---
+
+## 症状 / 原因（想定）
+- ブラウザが **preflight (OPTIONS)** を送るが、backend が適切な CORS ヘッダを返していない
+- または OPTIONS を 404/405 で落としている
+- admin/employee のフロントが別 origin（3001/3002等）なので、backend 側で許可が必要
 
 ---
 
 ## Deliverables（成果物）
-- `docker compose up --build` が通る（少なくとも postgres が healthy / running）
-- PostgreSQL 起動失敗の根本原因が README に記録されている（再発防止のメモ）
-- 必要なら `docker-compose.yaml` / `.env.example` / DB volume / init スクリプト等の最小修正
-- （可能なら）postgres / backend に `healthcheck` を追加し、依存関係を安定化
+- backend に CORS 設定を追加し、以下が満たされる：
+  - `Origin: http://localhost:3001` からの preflight が成功する
+  - `GET/POST/PATCH/DELETE` が成功する
+  - `docker compose up --build` で動作確認できる
+- CORS 設定の方針を docs か README に短く記録する（開発環境向けの暫定である旨）
 
 ---
 
-## 作業手順（必ずこの順で）
-1. `docker compose up` のログで postgres のエラー全文を確認（最優先）
-2. 原因をカテゴリ分け（env不足 / 既存volume破損 / ポート競合 / initスクリプト失敗 / 権限）
-3. “最小の変更” で修正（過剰設計禁止）
-4. `docker compose down -v` が必要かどうかを判断し、必要なら README に明記（データ消える注意書き）
-5. 再度 `docker compose up --build` で確認
+## 作業内容（必ずこの順で）
+1. backend のルーティングで OPTIONS が落ちているか確認（ログ/実機）
+2. Gin の CORS middleware を導入（開発環境のみでOK）
+3. 許可 origin を **明示的に** 設定する（`*` は原則使わない。必要なら理由を明記）
+4. `OPTIONS /admin/books`（および必要なら `/employee/*`）が 204/200 で返ることを確認
+5. admin front からの API 呼び出しが成功することを確認
 
 ---
 
-## よくある原因と優先度（上から潰す）
-- 必須環境変数不足（POSTGRES_PASSWORD など）
-- 既存 volume の破損・不整合（過去の init が残っている）
-- init SQL がエラーで落ちている（schema.sql の文法/順序/権限）
-- ホスト側ポート競合（5432 が既に使用中）
-- bind mount の権限問題（Linux系で多い）
+## 実装方針（POC / 開発環境向け）
+- backend に CORS middleware を追加する（Gin の標準/準標準手段を使用）
+- Allowed Origins：
+  - `http://localhost:3001`（admin）
+  - `http://localhost:3002`（employee が存在する場合）
+- Allowed Methods：`GET, POST, PATCH, DELETE, OPTIONS`
+- Allowed Headers：最低限 `Content-Type, X-EMPLOYEE-TOKEN`（必要なもののみ）
+- Credentials：
+  - 今回 cookies を使わないなら `false`（不要に true にしない）
+
+---
+
+## Non-Goals（このセッションではやらない）
+- 本番向けの厳密な CORS 運用（環境ごとの動的管理、WAF 連携など）
+- 認証・権限の本実装
+- API の仕様拡張
+
+---
+
+## ルール / 制約（重要）
+- 過剰設計禁止（設定を複雑にしない）
+- 推測で origin を増やさない（必要なら README に「追加方法」を書く）
+- 既存構造の大改造禁止
+
+---
+
+## 変更が想定されるファイル（例）
+- `backend/main.go` or `backend/router.go`（Gin middleware 追加）
+- `docker-compose.yaml`（必要なら backend に env を追加）
+- `README.md`（開発用 CORS 設定の説明追記）
+
+※ 実際のファイル名・構成に合わせて最小限に変更すること。
+
+---
+
+## 検証観点（最低限）
+- ブラウザで管理画面を開き、Books 一覧/API がエラーなく動く
+- DevTools Network で `OPTIONS http://localhost:8080/admin/books` が成功し、
+  レスポンスに `Access-Control-Allow-Origin: http://localhost:3001` が含まれる
+- `docker compose up --build` で再現なく動作する
 
 ---
 
 ## Done Definition（完了条件）
-- postgres が起動し続ける（再起動ループしない）
-- backend が起動し、/healthz が叩ける（可能なら）
-- 修正内容と原因が README に1段落で残っている
+- CORS エラーが解消され、admin front から `/admin/books` が呼べる
+- preflight が成功している（OPTIONS が通る）
+- 変更が最小限で、README/docs に暫定対応である旨が残っている

@@ -203,6 +203,23 @@ npm run dev   # http://localhost:5173 でアクセス可能
 
 ---
 
+## CORS 設定（開発環境向け暫定対応）
+
+backend は以下の CORS 設定を適用しています（`backend/main.go`）。
+
+| 項目              | 設定値                                          |
+|-------------------|-------------------------------------------------|
+| Allowed Origins   | `http://localhost:3001`, `http://localhost:3002` |
+| Allowed Methods   | `GET, POST, PATCH, DELETE, OPTIONS`              |
+| Allowed Headers   | `Content-Type`, `X-EMPLOYEE-TOKEN`               |
+| Credentials       | false（Cookie 不使用）                           |
+
+> **Note**: これは開発環境（POC）向けの暫定設定です。本番運用時はオリジンを環境変数で管理し、必要なオリジンのみを許可してください。
+>
+> オリジンを追加する場合は `backend/main.go` の `AllowOrigins` スライスに追記してください。
+
+---
+
 ## 現在のステータス
 
 - [x] session01: 設計骨格の整備（docker-compose / openapi / schema / healthcheck）

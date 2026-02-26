@@ -6,7 +6,9 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	_ "github.com/lib/pq"
 )
@@ -18,6 +20,17 @@ func main() {
 	}
 
 	r := gin.Default()
+
+	// CORS middleware（開発環境向け暫定設定）
+	// 詳細は README.md の「CORS 設定」セクションを参照
+	r.Use(cors.New(cors.Config{
+		AllowOrigins:     []string{"http://localhost:3001", "http://localhost:3002"},
+		AllowMethods:     []string{"GET", "POST", "PATCH", "DELETE", "OPTIONS"},
+		AllowHeaders:     []string{"Content-Type", "X-EMPLOYEE-TOKEN"},
+		AllowCredentials: false,
+		MaxAge:           12 * time.Hour,
+	}))
+
 	r.GET("/healthz", healthzHandler(db))
 
 	// Employee routes（X-EMPLOYEE-TOKEN 必須）
