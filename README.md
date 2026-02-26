@@ -125,10 +125,47 @@ make generate
 
 ---
 
+## 管理者画面（frontend-admin）
+
+### アクセス方法
+
+`docker compose up --build` 起動後、ブラウザで以下を開く:
+
+```
+http://localhost:3001
+```
+
+- **Books 管理タブ**: 図書の一覧表示・新規作成・編集・削除
+- **予約承認タブ**: pending 状態の予約を一覧表示し、承認/却下を実行
+
+### 環境変数
+
+| 変数名              | デフォルト値              | 説明                                   |
+|---------------------|--------------------------|----------------------------------------|
+| `VITE_API_BASE_URL` | `http://localhost:8080`  | バックエンド API のベース URL           |
+
+`docker compose` 起動時は `${VITE_API_BASE_URL:-http://localhost:8080}` が使われます。
+ローカル開発（`npm run dev`）では `.env` ファイルに `VITE_API_BASE_URL=http://localhost:8080` を設定してください。
+
+### ローカル開発（コンテナ不使用）
+
+```bash
+cd frontend-admin
+cp .env.example .env   # VITE_API_BASE_URL を設定
+npm install
+npm run dev            # http://localhost:5173 でアクセス可能
+```
+
+> **Note**: 管理者認証は未実装（POC）。ログイン画面なしで直接アクセスできます。
+
+---
+
 ## 現在のステータス
 
 - [x] session01: 設計骨格の整備（docker-compose / openapi / schema / healthcheck）
 - [x] session02: Book CRUD + 認証モック（X-EMPLOYEE-TOKEN 存在チェック）
+- [x] session03: 予約・貸出の最小実装（reservations/loans CRUD + admin approve/reject）
+- [x] session04: 管理者向けフロント最小実装（Books 管理 + 予約承認 UI）
 - [ ] 認証・認可の本実装（方式未決定）
-- [ ] 各画面の実装
+- [ ] 社員向け画面の実装
 - [ ] 予約・貸出ビジネスロジック実装
