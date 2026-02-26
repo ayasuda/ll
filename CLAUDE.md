@@ -12,7 +12,7 @@ Claude は本ドキュメントを最優先で遵守すること。
 - タスクは tasks/sessionN.md に記載された内容のみを実施する
 - 設計は docs/ARCHITECTURE.md を参照する
 - コンポーネント単位の設計は docs/components/<component>/ARCHITECTURE.md を参照する
-- main からブランチを切り、PR単位で進める前提
+- まずは main からsession 番号をいれたブランチを切り、そのブランチで作業する
 
 ---
 
