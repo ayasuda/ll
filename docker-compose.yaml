@@ -69,6 +69,9 @@ services:
       dockerfile: Dockerfile
     ports:
       - "3002:5173"
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080}
+      VITE_EMPLOYEE_TOKEN: ${VITE_EMPLOYEE_TOKEN:-devtoken}
     depends_on:
       - backend
 

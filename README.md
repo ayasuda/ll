@@ -160,12 +160,55 @@ npm run dev            # http://localhost:5173 でアクセス可能
 
 ---
 
+## 社員画面（frontend-employee）
+
+### アクセス方法
+
+`docker compose up --build` 起動後、ブラウザで以下を開く:
+
+```
+http://localhost:3002
+```
+
+- **書籍検索 / 予約タブ**: 書籍の一覧表示・タイトル/著者でのフロント側フィルタ・予約ボタン
+- **貸出履歴タブ**: 自分の貸出履歴（book_id / due_date / returned_at）
+
+### 認証方式
+
+**方式A（最小・固定トークン）** を採用。
+環境変数 `VITE_EMPLOYEE_TOKEN` で指定したトークンをすべてのリクエストの `X-EMPLOYEE-TOKEN` ヘッダに付与する。
+ログイン画面・トークン検証は実装していない（POC）。
+
+### 環境変数
+
+| 変数名                 | デフォルト値              | 説明                                      |
+|------------------------|--------------------------|-------------------------------------------|
+| `VITE_API_BASE_URL`    | `http://localhost:8080`  | バックエンド API のベース URL              |
+| `VITE_EMPLOYEE_TOKEN`  | `devtoken`               | X-EMPLOYEE-TOKEN ヘッダに付与するトークン |
+
+`docker compose` 起動時は `.env` の値が使われます（未設定時はデフォルト値）。
+
+### ローカル開発（コンテナ不使用）
+
+```bash
+cd frontend-employee
+# .env ファイルを作成して環境変数を設定
+echo "VITE_API_BASE_URL=http://localhost:8080" > .env
+echo "VITE_EMPLOYEE_TOKEN=devtoken" >> .env
+npm install
+npm run dev   # http://localhost:5173 でアクセス可能
+```
+
+> **Note**: 社員認証は POC のため固定トークン方式。ログイン画面はありません。
+
+---
+
 ## 現在のステータス
 
 - [x] session01: 設計骨格の整備（docker-compose / openapi / schema / healthcheck）
 - [x] session02: Book CRUD + 認証モック（X-EMPLOYEE-TOKEN 存在チェック）
 - [x] session03: 予約・貸出の最小実装（reservations/loans CRUD + admin approve/reject）
 - [x] session04: 管理者向けフロント最小実装（Books 管理 + 予約承認 UI）
+- [x] session05: 社員向けフロント最小実装（書籍検索 / 予約 / 貸出履歴 UI）
 - [ ] 認証・認可の本実装（方式未決定）
-- [ ] 社員向け画面の実装
 - [ ] 予約・貸出ビジネスロジック実装
