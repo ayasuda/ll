@@ -1,9 +1,9 @@
 openapi: "3.0.3"
 info:
   title: 社内図書貸出API
-  version: "0.2.0"
+  version: "0.3.0"
   description: |
-    社内図書貸出管理システムのAPI定義（session02）。
+    社内図書貸出管理システムのAPI定義（session03）。
     社員向けAPIは X-EMPLOYEE-TOKEN ヘッダの存在チェックのみ（POC認証モック）。
     管理者向けAPIの認証は未実装（未決定事項参照）。
     エラーレスポンスの詳細は別セッションで定義する。
@@ -140,7 +140,7 @@ paths:
                 items:
                   $ref: "#/components/schemas/Reservation"
 
-  /admin/reservations/{reservationId}:
+  /admin/reservations/{reservationId}/approve:
     parameters:
       - name: reservationId
         in: path
@@ -148,25 +148,45 @@ paths:
         schema:
           type: integer
           format: int64
-    put:
-      summary: 予約承認・却下
-      operationId: adminUpdateReservationStatus
+    post:
+      summary: 予約承認（管理者）
+      operationId: adminApproveReservation
       tags: [admin]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ReservationStatusInput"
       responses:
         "200":
-          description: 更新成功
+          description: 承認成功（貸出が作成される）
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Reservation"
         "404":
           description: 予約が見つからない
+        "409":
+          description: 既に承認/却下済み
+
+  /admin/reservations/{reservationId}/reject:
+    parameters:
+      - name: reservationId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    post:
+      summary: 予約却下（管理者）
+      operationId: adminRejectReservation
+      tags: [admin]
+      responses:
+        "200":
+          description: 却下成功
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Reservation"
+        "404":
+          description: 予約が見つからない
+        "409":
+          description: 既に承認/却下済み
 
   # --------------------------------------------------------------------------
   # Admin: 貸出履歴
@@ -247,11 +267,18 @@ paths:
   # --------------------------------------------------------------------------
   # Employee: 予約
   # --------------------------------------------------------------------------
-  /reservations:
+  /employee/reservations:
     post:
       summary: 予約作成（社員）
       operationId: createReservation
       tags: [employee]
+      parameters:
+        - name: X-EMPLOYEE-TOKEN
+          in: header
+          required: true
+          description: 社員トークン（POC：存在チェックのみ）
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -265,24 +292,57 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Reservation"
+        "401":
+          description: X-EMPLOYEE-TOKEN ヘッダが存在しない
+    get:
+      summary: 自分の予約一覧（社員）
+      operationId: listEmployeeReservations
+      tags: [employee]
+      parameters:
+        - name: X-EMPLOYEE-TOKEN
+          in: header
+          required: true
+          description: 社員トークン（POC：存在チェックのみ）
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 予約一覧（POC：ユーザー識別未確定のため全件返却。未決定事項参照）
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Reservation"
+        "401":
+          description: X-EMPLOYEE-TOKEN ヘッダが存在しない
 
   # --------------------------------------------------------------------------
   # Employee: 自分の貸出履歴
   # --------------------------------------------------------------------------
-  /me/loans:
+  /employee/loans:
     get:
       summary: 自分の貸出履歴（社員）
-      operationId: listMyLoans
+      operationId: listEmployeeLoans
       tags: [employee]
+      parameters:
+        - name: X-EMPLOYEE-TOKEN
+          in: header
+          required: true
+          description: 社員トークン（POC：存在チェックのみ）
+          schema:
+            type: string
       responses:
         "200":
-          description: 自分の貸出履歴
+          description: 貸出履歴（POC：ユーザー識別未確定のため全件返却。未決定事項参照）
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/Loan"
+        "401":
+          description: X-EMPLOYEE-TOKEN ヘッダが存在しない
 
 # ------------------------------------------------------------------------------
 # Components
@@ -335,7 +395,7 @@ components:
 
     Reservation:
       type: object
-      required: [id, bookId, userId, status]
+      required: [id, bookId, status, createdAt, updatedAt]
       properties:
         id:
           type: integer
@@ -346,10 +406,15 @@ components:
         userId:
           type: integer
           format: int64
+          nullable: true
+          description: "POC：ユーザー識別未確定のため nullable（未決定事項参照）"
         status:
           type: string
-          enum: [pending, approved, rejected]
+          enum: [pending, approved, rejected, canceled]
         createdAt:
+          type: string
+          format: date-time
+        updatedAt:
           type: string
           format: date-time
 
@@ -361,17 +426,9 @@ components:
           type: integer
           format: int64
 
-    ReservationStatusInput:
-      type: object
-      required: [status]
-      properties:
-        status:
-          type: string
-          enum: [approved, rejected]
-
     Loan:
       type: object
-      required: [id, bookId, userId, dueDate]
+      required: [id, bookId, dueDate, createdAt, updatedAt]
       properties:
         id:
           type: integer
@@ -382,6 +439,8 @@ components:
         userId:
           type: integer
           format: int64
+          nullable: true
+          description: "POC：ユーザー識別未確定のため nullable（未決定事項参照）"
         dueDate:
           type: string
           format: date
@@ -390,5 +449,8 @@ components:
           format: date-time
           nullable: true
         createdAt:
+          type: string
+          format: date-time
+        updatedAt:
           type: string
           format: date-time

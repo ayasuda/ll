@@ -1,5 +1,6 @@
 -- 社内図書貸出システム スキーマ定義
 -- session01: 最小テーブル定義
+-- session03: reservations/loans に updated_at 追加、user_id nullable化（user識別方式が未決定のためPOC対応）
 
 CREATE TABLE IF NOT EXISTS users (
     id         BIGSERIAL    PRIMARY KEY,
@@ -21,19 +22,23 @@ CREATE TABLE IF NOT EXISTS books (
 CREATE TABLE IF NOT EXISTS reservations (
     id         BIGSERIAL    PRIMARY KEY,
     book_id    BIGINT       NOT NULL REFERENCES books(id),
-    user_id    BIGINT       NOT NULL REFERENCES users(id),
+    -- user_id は未決定（POC）: 認証方式確定後にNOT NULL制約を追加する
+    user_id    BIGINT       REFERENCES users(id),
     status     VARCHAR(50)  NOT NULL DEFAULT 'pending'
-                            CHECK (status IN ('pending', 'approved', 'rejected')),
-    created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+                            CHECK (status IN ('pending', 'approved', 'rejected', 'canceled')),
+    created_at TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS loans (
     id          BIGSERIAL    PRIMARY KEY,
     book_id     BIGINT       NOT NULL REFERENCES books(id),
-    user_id     BIGINT       NOT NULL REFERENCES users(id),
+    -- user_id は未決定（POC）: 認証方式確定後にNOT NULL制約を追加する
+    user_id     BIGINT       REFERENCES users(id),
     due_date    DATE         NOT NULL,
     returned_at TIMESTAMPTZ,
-    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ  NOT NULL DEFAULT NOW()
 );
 
 -- インデックス（最低限）

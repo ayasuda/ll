@@ -128,3 +128,11 @@
 - **書籍検索条件の詳細**: `GET /employee/books` は現在全件取得のみ。タイトル/著者による部分一致・ページング・ソート等の要件は未決定。別セッションで定義する。
 - **stock の厳密ルール**: 貸出・予約との整合（貸出中は stock を減らすか等）は session02 対象外。業務フロー確定後に実装する。
 
+## session03 時点
+
+- **employee の自分の予約/貸出（user_id 識別）**: `X-EMPLOYEE-TOKEN` から user_id への紐付けは未実装（POC）。`GET /employee/reservations` と `GET /employee/loans` は現状「全件返却」。認証方式が確定した後に絞り込みを実装する。
+- **予約作成時の user_id**: 認証方式が未確定のため、`POST /employee/reservations` では `user_id` を NULL で登録する（POC）。`reservations.user_id` と `loans.user_id` カラムは nullable にして対応。認証確定後に NOT NULL 制約を追加する。
+- **due_date の決め方**: 承認時に生成する loan の `due_date` は、現在「承認日 + 14日」を仮固定としている。固定日数か管理者入力かは別セッションで決定する。
+- **同一 book への同時予約・貸出中重複の制御**: 在庫（stock）と予約/貸出の整合性チェック（承認時に貸出中の重複防止など）は本セッション対象外。別セッションで業務ルールを確定後に実装する。
+- **admin 認証方式**: 引き続き未実装（POC）。別セッションで決定する。
+

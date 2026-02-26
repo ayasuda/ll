@@ -26,6 +26,9 @@ func main() {
 	{
 		employee.GET("/books", listBooksHandler(db))
 		employee.GET("/books/:id", getBookHandler(db))
+		employee.POST("/reservations", createReservationHandler(db))
+		employee.GET("/reservations", listEmployeeReservationsHandler(db))
+		employee.GET("/loans", listEmployeeLoansHandler(db))
 	}
 
 	// Admin routes（認証未実装：POC）
@@ -35,6 +38,10 @@ func main() {
 		admin.POST("/books", createBookHandler(db))
 		admin.PATCH("/books/:id", updateBookHandler(db))
 		admin.DELETE("/books/:id", deleteBookHandler(db))
+		admin.GET("/reservations", adminListReservationsHandler(db))
+		admin.POST("/reservations/:id/approve", adminApproveReservationHandler(db))
+		admin.POST("/reservations/:id/reject", adminRejectReservationHandler(db))
+		admin.GET("/loans", adminListLoansHandler(db))
 	}
 
 	port := getEnv("PORT", "8080")
