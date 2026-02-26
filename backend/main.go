@@ -20,6 +20,23 @@ func main() {
 	r := gin.Default()
 	r.GET("/healthz", healthzHandler(db))
 
+	// Employee routes（X-EMPLOYEE-TOKEN 必須）
+	employee := r.Group("/employee")
+	employee.Use(employeeTokenMiddleware())
+	{
+		employee.GET("/books", listBooksHandler(db))
+		employee.GET("/books/:id", getBookHandler(db))
+	}
+
+	// Admin routes（認証未実装：POC）
+	admin := r.Group("/admin")
+	{
+		admin.GET("/books", listBooksHandler(db))
+		admin.POST("/books", createBookHandler(db))
+		admin.PATCH("/books/:id", updateBookHandler(db))
+		admin.DELETE("/books/:id", deleteBookHandler(db))
+	}
+
 	port := getEnv("PORT", "8080")
 	log.Printf("Starting server on :%s", port)
 	if err := r.Run(":" + port); err != nil {

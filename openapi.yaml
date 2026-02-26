@@ -1,10 +1,11 @@
 openapi: "3.0.3"
 info:
   title: 社内図書貸出API
-  version: "0.1.0"
+  version: "0.2.0"
   description: |
-    社内図書貸出管理システムのAPI骨組み定義（session01）。
-    認証・認可は未実装（方式未決定）。
+    社内図書貸出管理システムのAPI定義（session02）。
+    社員向けAPIは X-EMPLOYEE-TOKEN ヘッダの存在チェックのみ（POC認証モック）。
+    管理者向けAPIの認証は未実装（未決定事項参照）。
     エラーレスポンスの詳細は別セッションで定義する。
 
 servers:
@@ -85,7 +86,7 @@ paths:
         schema:
           type: integer
           format: int64
-    put:
+    patch:
       summary: 図書更新（在庫更新含む）
       operationId: adminUpdateBook
       tags: [admin]
@@ -188,26 +189,60 @@ paths:
   # --------------------------------------------------------------------------
   # Employee: 書籍検索
   # --------------------------------------------------------------------------
-  /books:
+  /employee/books:
     get:
-      summary: 書籍検索（社員）
-      operationId: searchBooks
+      summary: 書籍一覧（社員）
+      operationId: listEmployeeBooks
       tags: [employee]
       parameters:
-        - name: q
-          in: query
-          description: 検索キーワード（タイトル・著者名）
+        - name: X-EMPLOYEE-TOKEN
+          in: header
+          required: true
+          description: 社員トークン（POC：存在チェックのみ）
           schema:
             type: string
       responses:
         "200":
-          description: 検索結果
+          description: 書籍一覧
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/Book"
+        "401":
+          description: X-EMPLOYEE-TOKEN ヘッダが存在しない
+
+  /employee/books/{bookId}:
+    parameters:
+      - name: bookId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      summary: 書籍詳細（社員）
+      operationId: getEmployeeBook
+      tags: [employee]
+      parameters:
+        - name: X-EMPLOYEE-TOKEN
+          in: header
+          required: true
+          description: 社員トークン（POC：存在チェックのみ）
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 書籍詳細
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Book"
+        "401":
+          description: X-EMPLOYEE-TOKEN ヘッダが存在しない
+        "404":
+          description: 図書が見つからない
 
   # --------------------------------------------------------------------------
   # Employee: 予約

@@ -128,6 +128,7 @@ make generate
 ## 現在のステータス
 
 - [x] session01: 設計骨格の整備（docker-compose / openapi / schema / healthcheck）
-- [ ] 認証・認可の実装（方式未決定）
+- [x] session02: Book CRUD + 認証モック（X-EMPLOYEE-TOKEN 存在チェック）
+- [ ] 認証・認可の本実装（方式未決定）
 - [ ] 各画面の実装
-- [ ] ビジネスロジック実装
+- [ ] 予約・貸出ビジネスロジック実装
